@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCIUM — Encrypted Governance Protocol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;500;700&family=Cinzel+Decorative:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #03020a;
+    --abyss: #07050f;
+    --deep: #0d0b1a;
+    --surface: #131026;
+    --panel: #1a1630;
+    --border: rgba(120, 90, 255, 0.18);
+    --border-gold: rgba(212, 175, 55, 0.25);
+    --gold: #d4af37;
+    --gold-light: #f0d060;
+    --teal: #00d4c8;
+    --teal-dim: rgba(0, 212, 200, 0.15);
+    --violet: #7b5fff;
+    --violet-dim: rgba(123, 95, 255, 0.15);
+    --crimson: #c0392b;
+    --crimson-dim: rgba(192, 57, 43, 0.15);
+    --green: #27ae60;
+    --text-primary: #e8e0ff;
+    --text-secondary: rgba(232, 224, 255, 0.55);
+    --text-dim: rgba(232, 224, 255, 0.3);
+    --glow-violet: 0 0 30px rgba(123, 95, 255, 0.4);
+    --glow-gold: 0 0 30px rgba(212, 175, 55, 0.3);
+    --glow-teal: 0 0 30px rgba(0, 212, 200, 0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--void);
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+    overflow-x: hidden;
+    cursor: default;
+    min-height: 100vh;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.6;
+  }
+
+  /* NEBULA BLOBS */
+  .nebula {
+    position: fixed; border-radius: 50%; filter: blur(90px);
+    pointer-events: none; z-index: 0; animation: nebulaDrift 20s ease-in-out infinite alternate;
+  }
+  .nebula-1 { width: 600px; height: 400px; background: radial-gradient(ellipse, rgba(123,95,255,0.12) 0%, transparent 70%); top: -100px; left: -100px; }
+  .nebula-2 { width: 500px; height: 500px; background: radial-gradient(ellipse, rgba(0,212,200,0.08) 0%, transparent 70%); bottom: 200px; right: -100px; animation-delay: -10s; }
+  .nebula-3 { width: 300px; height: 300px; background: radial-gradient(ellipse, rgba(212,175,55,0.06) 0%, transparent 70%); top: 50%; left: 40%; animation-delay: -5s; }
+
+  @keyframes nebulaDrift {
+    0% { transform: translate(0,0) scale(1); }
+    100% { transform: translate(30px, 20px) scale(1.05); }
+  }
+
+  /* CANVAS BACKGROUND */
+  #cosmos { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+
+  /* TICKER */
+  .ticker-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: 32px;
+    background: linear-gradient(90deg, var(--abyss), rgba(13,11,26,0.97));
+    border-bottom: 1px solid var(--border-gold);
+    overflow: hidden; display: flex; align-items: center;
+  }
+  .ticker-label {
+    font-family: 'Cinzel', serif;
+    font-size: 9px; letter-spacing: 3px;
+    color: var(--gold); padding: 0 16px;
+    border-right: 1px solid var(--border-gold);
+    white-space: nowrap; z-index: 1;
+    background: var(--abyss);
+    height: 100%; display: flex; align-items: center;
+  }
+  .ticker-track { display: flex; animation: tickerScroll 40s linear infinite; white-space: nowrap; }
+  .ticker-item {
+    font-size: 10px; color: var(--text-secondary);
+    padding: 0 24px; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .ticker-item .name { color: var(--gold-light); font-weight: 700; }
+  .ticker-item .price { color: var(--text-primary); }
+  .ticker-item .change.up { color: var(--teal); }
+  .ticker-item .change.dn { color: var(--crimson); }
+  .ticker-sep { color: var(--border); }
+
+  @keyframes tickerScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* MAIN LAYOUT */
+  .app { position: relative; z-index: 10; padding-top: 32px; }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(7,5,15,0.98) 0%, rgba(13,11,26,0.7) 100%);
+    backdrop-filter: blur(20px);
+    position: sticky; top: 32px; z-index: 90;
+  }
+  .header-left { display: flex; align-items: center; gap: 20px; }
+  .logo-sigil {
+    width: 44px; height: 44px;
+    animation: sigilRotate 30s linear infinite;
+    filter: drop-shadow(0 0 12px rgba(123, 95, 255, 0.6));
+  }
+  @keyframes sigilRotate { 100% { transform: rotate(360deg); } }
+  .logo-text {
+    font-family: 'Cinzel', serif;
+    font-size: 18px; font-weight: 900; letter-spacing: 5px;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--violet) 50%, var(--teal) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .logo-sub {
+    font-size: 9px; letter-spacing: 4px; color: var(--text-dim);
+    text-transform: uppercase; margin-top: 2px;
+  }
+
+  .header-nav { display: flex; gap: 8px; }
+  .nav-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text-secondary); padding: 7px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    cursor: pointer; transition: all 0.3s; border-radius: 2px;
+    position: relative; overflow: hidden;
+  }
+  .nav-btn::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--violet-dim), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .nav-btn:hover { border-color: var(--violet); color: var(--text-primary); }
+  .nav-btn:hover::before { opacity: 1; }
+  .nav-btn.active { border-color: var(--gold); color: var(--gold); }
+
+  .connect-btn {
+    background: linear-gradient(135deg, rgba(123,95,255,0.3), rgba(0,212,200,0.2));
+    border: 1px solid var(--violet);
+    color: var(--text-primary); padding: 9px 22px;
+    font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 2px;
+    cursor: pointer; transition: all 0.3s; border-radius: 2px;
+    box-shadow: 0 0 20px rgba(123, 95, 255, 0.2);
+  }
+  .connect-btn:hover {
+    background: linear-gradient(135deg, rgba(123,95,255,0.5), rgba(0,212,200,0.3));
+    box-shadow: var(--glow-violet);
+    transform: translateY(-1px);
+  }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: rgba(7, 5, 15, 0.6);
+  }
+  .stat-item {
+    padding: 18px 30px;
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 6px;
+    animation: fadeInUp 0.8s ease both;
+    position: relative; overflow: hidden;
+    transition: background 0.3s;
+  }
+  .stat-item::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px; background: linear-gradient(90deg, transparent, var(--violet), transparent);
+    transform: scaleX(0); transition: transform 0.4s;
+  }
+  .stat-item:hover::after { transform: scaleX(1); }
+  .stat-item:last-child { border-right: none; }
+  .stat-label { font-size: 9px; letter-spacing: 3px; color: var(--text-dim); text-transform: uppercase; }
+  .stat-value { font-family: 'Cinzel', serif; font-size: 22px; font-weight: 700; color: var(--gold); }
+  .stat-delta { font-size: 10px; color: var(--teal); }
+
+  /* CONTENT GRID */
+  .content { padding: 32px 40px; display: grid; grid-template-columns: 1fr 380px; gap: 24px; }
+  .content-main { display: flex; flex-direction: column; gap: 24px; }
+  .content-side { display: flex; flex-direction: column; gap: 24px; }
+
+  /* PANELS */
+  .panel {
+    background: linear-gradient(135deg, rgba(19,16,38,0.9), rgba(13,11,26,0.95));
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    animation: fadeInUp 0.8s ease both;
+  }
+  .panel::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 1px; background: linear-gradient(90deg, transparent, var(--violet), transparent);
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(7, 5, 15, 0.5);
+  }
+  .panel-title {
+    font-family: 'Cinzel', serif;
+    font-size: 11px; font-weight: 600; letter-spacing: 4px;
+    text-transform: uppercase; color: var(--gold);
+  }
+  .panel-tag {
+    font-size: 9px; letter-spacing: 2px; padding: 4px 12px;
+    border: 1px solid var(--border); color: var(--text-dim);
+    border-radius: 2px;
+  }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;
+  }
+  .section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 13px; letter-spacing: 4px; color: var(--gold);
+  }
+  .section-count { font-size: 10px; color: var(--text-dim); }
+
+  /* ENCRYPTION BADGE */
+  .enc-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(0, 212, 200, 0.08);
+    border: 1px solid rgba(0, 212, 200, 0.25);
+    border-radius: 2px; padding: 4px 10px;
+    font-size: 9px; letter-spacing: 2px; color: var(--teal);
+  }
+  .enc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* PROPOSALS */
+  .proposal {
+    padding: 22px 24px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.3s;
+    animation: fadeInUp 0.8s ease both;
+    cursor: pointer;
+    position: relative;
+  }
+  .proposal:last-child { border-bottom: none; }
+  .proposal:hover { background: rgba(123, 95, 255, 0.05); }
+  .proposal::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--violet); transform: scaleY(0);
+    transition: transform 0.3s;
+  }
+  .proposal:hover::before { transform: scaleY(1); }
+
+  .proposal-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .proposal-id { font-size: 9px; color: var(--text-dim); letter-spacing: 2px; }
+  .proposal-type {
+    font-size: 9px; letter-spacing: 2px; padding: 3px 10px;
+    border-radius: 2px; text-transform: uppercase;
+  }
+  .type-treasury { background: rgba(212,175,55,0.12); color: var(--gold); border: 1px solid rgba(212,175,55,0.25); }
+  .type-protocol { background: rgba(123,95,255,0.12); color: var(--violet); border: 1px solid rgba(123,95,255,0.25); }
+  .type-governance { background: rgba(0,212,200,0.12); color: var(--teal); border: 1px solid rgba(0,212,200,0.25); }
+
+  .status-badge {
+    margin-left: auto; font-size: 9px; letter-spacing: 2px;
+    padding: 3px 10px; border-radius: 2px; text-transform: uppercase;
+  }
+  .status-active { background: rgba(0,212,200,0.12); color: var(--teal); border: 1px solid rgba(0,212,200,0.3); animation: statusPulse 3s ease-in-out infinite; }
+  .status-passed { background: rgba(39,174,96,0.12); color: #27ae60; border: 1px solid rgba(39,174,96,0.3); }
+  .status-failed { background: rgba(192,57,43,0.12); color: #c0392b; border: 1px solid rgba(192,57,43,0.3); }
+  .status-pending { background: rgba(212,175,55,0.12); color: var(--gold); border: 1px solid rgba(212,175,55,0.3); }
+  @keyframes statusPulse { 0%,100% { box-shadow: none; } 50% { box-shadow: 0 0 8px rgba(0,212,200,0.3); } }
+
+  .proposal-title { font-size: 14px; color: var(--text-primary); margin-bottom: 8px; font-weight: 500; line-height: 1.4; }
+  .proposal-desc { font-size: 11px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 14px; }
+
+  .vote-bars { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .vote-bar-row { display: flex; align-items: center; gap: 10px; }
+  .vote-label { font-size: 9px; color: var(--text-dim); width: 30px; }
+  .vote-track { flex: 1; height: 6px; background: rgba(255,255,255,0.05); border-radius: 0; overflow: hidden; }
+  .vote-fill {
+    height: 100%; border-radius: 0;
+    transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+  }
+  .vote-fill::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 3px; opacity: 0.8; background: white; filter: blur(2px); }
+  .vote-fill-for { background: linear-gradient(90deg, var(--teal), rgba(0,212,200,0.6)); }
+  .vote-fill-against { background: linear-gradient(90deg, var(--crimson), rgba(192,57,43,0.6)); }
+  .vote-fill-abstain { background: linear-gradient(90deg, rgba(212,175,55,0.8), rgba(212,175,55,0.3)); }
+  .vote-pct { font-size: 9px; color: var(--text-dim); width: 36px; text-align: right; }
+
+  .proposal-footer { display: flex; align-items: center; justify-content: space-between; }
+  .vote-counts { font-size: 10px; color: var(--text-dim); }
+  .vote-counts span { color: var(--text-secondary); }
+  .proposal-time { font-size: 9px; color: var(--text-dim); }
+
+  .vote-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .btn-for, .btn-against, .btn-abstain {
+    flex: 1; padding: 8px; font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    cursor: pointer; border-radius: 2px; transition: all 0.2s; border: 1px solid;
+  }
+  .btn-for { background: rgba(0,212,200,0.08); border-color: rgba(0,212,200,0.3); color: var(--teal); }
+  .btn-for:hover { background: rgba(0,212,200,0.2); transform: translateY(-1px); }
+  .btn-against { background: rgba(192,57,43,0.08); border-color: rgba(192,57,43,0.3); color: var(--crimson); }
+  .btn-against:hover { background: rgba(192,57,43,0.2); transform: translateY(-1px); }
+  .btn-abstain { background: rgba(212,175,55,0.06); border-color: rgba(212,175,55,0.2); color: var(--gold); }
+  .btn-abstain:hover { background: rgba(212,175,55,0.15); transform: translateY(-1px); }
+
+  /* ENCRYPTED NOTICE */
+  .enc-notice {
+    padding: 10px 16px; margin: 14px 0 0;
+    background: rgba(0, 212, 200, 0.04);
+    border: 1px solid rgba(0, 212, 200, 0.12);
+    border-radius: 2px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 9px; color: rgba(0, 212, 200, 0.7); letter-spacing: 1px;
+    line-height: 1.5;
+  }
+  .enc-icon { font-size: 14px; flex-shrink: 0; }
+
+  /* TREASURY */
+  .treasury-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 20px 24px; }
+  .treasury-asset {
+    padding: 14px 16px;
+    background: rgba(7, 5, 15, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    transition: all 0.3s;
+  }
+  .treasury-asset:hover { border-color: var(--border-gold); transform: translateY(-2px); }
+  .asset-name { font-size: 10px; color: var(--text-dim); letter-spacing: 2px; margin-bottom: 6px; }
+  .asset-amount { font-family: 'Cinzel', serif; font-size: 16px; color: var(--gold); margin-bottom: 4px; }
+  .asset-usd { font-size: 10px; color: var(--text-secondary); }
+  .asset-bar { height: 3px; background: rgba(255,255,255,0.05); margin-top: 10px; border-radius: 0; overflow: hidden; }
+  .asset-bar-fill { height: 100%; transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1); }
+
+  .donut-container { padding: 24px; display: flex; align-items: center; gap: 24px; }
+  .donut-wrap { position: relative; flex-shrink: 0; }
+  .donut-center {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .donut-total { font-family: 'Cinzel', serif; font-size: 16px; color: var(--gold); }
+  .donut-label { font-size: 8px; color: var(--text-dim); letter-spacing: 2px; }
+  .donut-legend { display: flex; flex-direction: column; gap: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-name { font-size: 10px; color: var(--text-secondary); flex: 1; }
+  .legend-pct { font-size: 10px; color: var(--text-dim); }
+
+  /* BAR CHART */
+  .bar-chart { padding: 0 24px 24px; }
+  .bar-chart-title { font-size: 9px; color: var(--text-dim); letter-spacing: 3px; margin-bottom: 16px; text-transform: uppercase; }
+  .bars { display: flex; align-items: flex-end; gap: 8px; height: 80px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .bar-fill {
+    width: 100%; background: linear-gradient(180deg, var(--violet) 0%, rgba(123,95,255,0.3) 100%);
+    border-radius: 2px 2px 0 0; transition: height 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+    min-height: 4px;
+    position: relative;
+  }
+  .bar-fill::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 2px; background: var(--violet); border-radius: 2px;
+    box-shadow: 0 0 8px var(--violet);
+  }
+  .bar-lbl { font-size: 8px; color: var(--text-dim); }
+
+  /* POWER DISTRIBUTION */
+  .power-viz { padding: 20px 24px; }
+  .power-bar {
+    height: 32px; display: flex; border-radius: 2px; overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .power-seg {
+    height: 100%; display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; transition: flex 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative; overflow: hidden;
+  }
+  .power-seg::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 1px; background: rgba(255,255,255,0.2);
+  }
+  .power-legend { display: flex; flex-direction: column; gap: 10px; }
+  .power-item { display: flex; align-items: center; gap: 10px; }
+  .power-color { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+  .power-name { flex: 1; font-size: 10px; color: var(--text-secondary); }
+  .power-pct { font-size: 10px; color: var(--text-dim); }
+  .power-tokens { font-size: 9px; color: var(--text-dim); }
+
+  /* COUNCIL */
+  .council { padding: 16px 24px; }
+  .council-member {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: all 0.2s; cursor: pointer;
+  }
+  .council-member:last-child { border-bottom: none; }
+  .council-member:hover { padding-left: 6px; }
+  .member-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cinzel', serif; font-size: 16px; font-weight: 700;
+    flex-shrink: 0;
+    border: 1px solid;
+  }
+  .member-info { flex: 1; }
+  .member-name { font-size: 11px; color: var(--text-primary); margin-bottom: 3px; }
+  .member-addr { font-size: 9px; color: var(--text-dim); letter-spacing: 1px; }
+  .member-power { text-align: right; }
+  .power-val { font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold); }
+  .power-lbl { font-size: 8px; color: var(--text-dim); letter-spacing: 1px; }
+
+  /* ACTIVITY FEED */
+  .activity { padding: 0 24px 24px; max-height: 400px; overflow-y: auto; }
+  .activity::-webkit-scrollbar { width: 4px; }
+  .activity::-webkit-scrollbar-track { background: transparent; }
+  .activity::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .activity-item {
+    padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex; gap: 12px; animation: slideInRight 0.5s ease both;
+  }
+  @keyframes slideInRight { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
+  .activity-icon { font-size: 16px; flex-shrink: 0; margin-top: 2px; }
+  .activity-body { flex: 1; }
+  .activity-text { font-size: 10px; color: var(--text-secondary); line-height: 1.5; }
+  .activity-text strong { color: var(--text-primary); }
+  .activity-time { font-size: 8px; color: var(--text-dim); margin-top: 3px; letter-spacing: 1px; }
+  .activity-enc { font-size: 9px; color: var(--teal); display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(3, 2, 10, 0.85); backdrop-filter: blur(12px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px; width: 460px;
+    transform: translateY(20px) scale(0.97);
+    transition: transform 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .modal-overlay.show .modal { transform: translateY(0) scale(1); }
+  .modal::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 2px; background: linear-gradient(90deg, var(--violet), var(--teal));
+  }
+  .modal-header { padding: 24px 28px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-family: 'Cinzel', serif; font-size: 14px; letter-spacing: 3px; color: var(--gold); }
+  .modal-close { background: none; border: none; color: var(--text-dim); font-size: 18px; cursor: pointer; transition: color 0.2s; }
+  .modal-close:hover { color: var(--text-primary); }
+  .modal-body { padding: 28px; }
+  .modal-sub { font-size: 10px; color: var(--text-dim); letter-spacing: 2px; margin-bottom: 24px; text-align: center; }
+  .wallet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wallet-option {
+    padding: 16px; border: 1px solid var(--border);
+    border-radius: 3px; cursor: pointer; transition: all 0.3s;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    background: rgba(7, 5, 15, 0.5);
+  }
+  .wallet-option:hover { border-color: var(--violet); background: var(--violet-dim); transform: translateY(-2px); }
+  .wallet-icon { font-size: 28px; }
+  .wallet-name { font-size: 10px; color: var(--text-secondary); letter-spacing: 2px; }
+  .modal-footer { padding: 16px 28px; border-top: 1px solid var(--border); text-align: center; font-size: 9px; color: var(--text-dim); letter-spacing: 1px; }
+
+  /* TOAST */
+  .toast-container { position: fixed; bottom: 32px; right: 32px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; }
+  .toast {
+    padding: 14px 20px; min-width: 280px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display: flex; align-items: flex-start; gap: 12px;
+    animation: toastIn 0.4s cubic-bezier(0.16,1,0.3,1) both;
+    position: relative; overflow: hidden;
+  }
+  .toast::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+  .toast.success::before { background: var(--teal); }
+  .toast.warning::before { background: var(--gold); }
+  .toast.info::before { background: var(--violet); }
+  .toast-icon { font-size: 18px; flex-shrink: 0; }
+  .toast-msg { font-size: 10px; color: var(--text-primary); line-height: 1.5; }
+  .toast-sub { font-size: 9px; color: var(--text-dim); margin-top: 2px; }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes toastOut { to { opacity: 0; transform: translateX(30px); max-height: 0; padding: 0; margin: 0; } }
+
+  /* UTILITY */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+  .delay-4 { animation-delay: 0.4s; }
+  .delay-5 { animation-delay: 0.5s; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--void); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ARCIUM BADGE */
+  .arcium-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, rgba(123,95,255,0.1), rgba(0,212,200,0.08));
+    border: 1px solid rgba(123,95,255,0.3);
+    border-radius: 2px; padding: 6px 14px;
+    font-size: 9px; letter-spacing: 2px; color: var(--violet);
+  }
+
+  /* FULL SECTION LABEL */
+  .full-width-panel { grid-column: 1 / -1; }
+
+  /* RESPONSIVE */
+  @media (max-width: 1100px) {
+    .content { grid-template-columns: 1fr; }
+    header { padding: 14px 20px; }
+    .content { padding: 20px; }
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- NEBULA BLOBS -->
+<div class="nebula nebula-1"></div>
+<div class="nebula nebula-2"></div>
+<div class="nebula nebula-3"></div>
+
+<!-- CANVAS PARTICLE BACKGROUND -->
+<canvas id="cosmos"></canvas>
+
+<!-- TICKER BAR -->
+<div class="ticker-bar">
+  <div class="ticker-label">⬡ ARCIUM MARKET</div>
+  <div style="overflow:hidden; flex:1; position: relative;">
+    <div class="ticker-track" id="tickerTrack"></div>
+  </div>
+</div>
+
+<div class="app">
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <svg class="logo-sigil" viewBox="0 0 44 44" fill="none">
+      <!-- Hexagon outer -->
+      <polygon points="22,2 40,12 40,32 22,42 4,32 4,12" stroke="url(#sigGrad)" stroke-width="1" fill="none" opacity="0.7"/>
+      <!-- Star of David -->
+      <polygon points="22,7 26,15 34,15 28,20 30,28 22,24 14,28 16,20 10,15 18,15" stroke="#7b5fff" stroke-width="0.8" fill="none" opacity="0.6"/>
+      <!-- Inner cross -->
+      <line x1="22" y1="10" x2="22" y2="34" stroke="#d4af37" stroke-width="0.8" opacity="0.5"/>
+      <line x1="10" y1="22" x2="34" y2="22" stroke="#d4af37" stroke-width="0.8" opacity="0.5"/>
+      <!-- Inner hexagon -->
+      <polygon points="22,13 29,17 29,25 22,29 15,25 15,17" stroke="#00d4c8" stroke-width="0.8" fill="none" opacity="0.5"/>
+      <!-- Center -->
+      <circle cx="22" cy="22" r="3" fill="#7b5fff" opacity="0.8"/>
+      <circle cx="22" cy="22" r="5" stroke="#7b5fff" stroke-width="0.5" fill="none" opacity="0.4"/>
+      <defs>
+        <linearGradient id="sigGrad" x1="0" y1="0" x2="44" y2="44">
+          <stop offset="0%" stop-color="#7b5fff"/>
+          <stop offset="50%" stop-color="#d4af37"/>
+          <stop offset="100%" stop-color="#00d4c8"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <div>
+      <div class="logo-text">ARCIUM</div>
+      <div class="logo-sub">Encrypted Governance Protocol</div>
+    </div>
+  </div>
+
+  <nav class="header-nav">
+    <button class="nav-btn active">Governance</button>
+    <button class="nav-btn">Treasury</button>
+    <button class="nav-btn">Delegates</button>
+    <button class="nav-btn">Analytics</button>
+  </nav>
+
+  <button class="connect-btn" onclick="openModal()">◈ Connect Wallet</button>
+</header>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item delay-1">
+    <div class="stat-label">Treasury Value</div>
+    <div class="stat-value" id="treasuryVal">$47.3M</div>
+    <div class="stat-delta">↑ +2.4% (24h)</div>
+  </div>
+  <div class="stat-item delay-2">
+    <div class="stat-label">Active Members</div>
+    <div class="stat-value" id="membersVal">8,429</div>
+    <div class="stat-delta">↑ +127 new (7d)</div>
+  </div>
+  <div class="stat-item delay-3">
+    <div class="stat-label">Total Proposals</div>
+    <div class="stat-value">143</div>
+    <div class="stat-delta">4 Active · 2 Pending</div>
+  </div>
+  <div class="stat-item delay-4">
+    <div class="stat-label">Token Price</div>
+    <div class="stat-value" id="tokenPrice">$2.847</div>
+    <div class="stat-delta">↑ +5.2% (24h)</div>
+  </div>
+</div>
+
+<!-- CONTENT GRID -->
+<div class="content">
+  <div class="content-main">
+
+    <!-- PROPOSALS -->
+    <div class="panel delay-2" id="proposalsPanel">
+      <div class="panel-header">
+        <div class="panel-title">⬡ Governance Proposals</div>
+        <div class="enc-badge"><div class="enc-dot"></div> Votes Encrypted via Arcium MXE</div>
+      </div>
+
+      <!-- Proposal 1 - Active -->
+      <div class="proposal" onclick="castVote(this)">
+        <div class="proposal-meta">
+          <div class="proposal-id">AIP-0047</div>
+          <div class="proposal-type type-treasury">Treasury</div>
+          <div class="status-badge status-active">⬤ Active</div>
+        </div>
+        <div class="proposal-title">Deploy 2.4M USDC to Solana Liquid Staking Protocol</div>
+        <div class="proposal-desc">Allocate idle treasury reserves to mSOL/JitoSOL staking strategies to generate yield while maintaining liquidity buffer. Expected APY: 7–9%.</div>
+        <div class="vote-bars">
+          <div class="vote-bar-row">
+            <div class="vote-label">FOR</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-for" style="width:0" data-target="68"></div></div>
+            <div class="vote-pct">68%</div>
+          </div>
+          <div class="vote-bar-row">
+            <div class="vote-label">AGN</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-against" style="width:0" data-target="24"></div></div>
+            <div class="vote-pct">24%</div>
+          </div>
+          <div class="vote-bar-row">
+            <div class="vote-label">ABS</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-abstain" style="width:0" data-target="8"></div></div>
+            <div class="vote-pct">8%</div>
+          </div>
+        </div>
+        <div class="proposal-footer">
+          <div class="vote-counts"><span>3,241</span> votes · quorum <span>71%</span> reached</div>
+          <div class="proposal-time">Closes in 2d 14h</div>
+        </div>
+        <div class="vote-actions">
+          <button class="btn-for" onclick="vote(event,'for','AIP-0047')">▲ For</button>
+          <button class="btn-against" onclick="vote(event,'against','AIP-0047')">▼ Against</button>
+          <button class="btn-abstain" onclick="vote(event,'abstain','AIP-0047')">◈ Abstain</button>
+        </div>
+        <div class="enc-notice">
+          <span class="enc-icon">🔐</span>
+          Your vote is encrypted under Arcium's Multi-Party Computation framework. Individual ballots remain sealed until the final tally. Only aggregate results with zero-knowledge correctness proofs are published on-chain.
+        </div>
+      </div>
+
+      <!-- Proposal 2 - Active -->
+      <div class="proposal" onclick="castVote(this)">
+        <div class="proposal-meta">
+          <div class="proposal-id">AIP-0046</div>
+          <div class="proposal-type type-protocol">Protocol</div>
+          <div class="status-badge status-active">⬤ Active</div>
+        </div>
+        <div class="proposal-title">Increase Voting Period from 5 to 7 Days</div>
+        <div class="proposal-desc">Extend standard proposal voting window to improve participation from members across global time zones. Affects all non-emergency proposals.</div>
+        <div class="vote-bars">
+          <div class="vote-bar-row">
+            <div class="vote-label">FOR</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-for" style="width:0" data-target="82"></div></div>
+            <div class="vote-pct">82%</div>
+          </div>
+          <div class="vote-bar-row">
+            <div class="vote-label">AGN</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-against" style="width:0" data-target="12"></div></div>
+            <div class="vote-pct">12%</div>
+          </div>
+          <div class="vote-bar-row">
+            <div class="vote-label">ABS</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-abstain" style="width:0" data-target="6"></div></div>
+            <div class="vote-pct">6%</div>
+          </div>
+        </div>
+        <div class="proposal-footer">
+          <div class="vote-counts"><span>2,108</span> votes · quorum <span>71%</span> reached</div>
+          <div class="proposal-time">Closes in 4d 7h</div>
+        </div>
+        <div class="vote-actions">
+          <button class="btn-for" onclick="vote(event,'for','AIP-0046')">▲ For</button>
+          <button class="btn-against" onclick="vote(event,'against','AIP-0046')">▼ Against</button>
+          <button class="btn-abstain" onclick="vote(event,'abstain','AIP-0046')">◈ Abstain</button>
+        </div>
+        <div class="enc-notice">
+          <span class="enc-icon">🔐</span>
+          Your vote is encrypted under Arcium's Multi-Party Computation framework. Individual ballots remain sealed until the final tally. Only aggregate results with zero-knowledge correctness proofs are published on-chain.
+        </div>
+      </div>
+
+      <!-- Proposal 3 - Passed -->
+      <div class="proposal">
+        <div class="proposal-meta">
+          <div class="proposal-id">AIP-0045</div>
+          <div class="proposal-type type-governance">Governance</div>
+          <div class="status-badge status-passed">✓ Passed</div>
+        </div>
+        <div class="proposal-title">Add zk-Proof Verification Layer for Delegate Credentials</div>
+        <div class="proposal-desc">Implement ZKP-based verification for Council of Adepts credentials using Arcium's confidential compute to prove qualifications without revealing identity.</div>
+        <div class="vote-bars">
+          <div class="vote-bar-row">
+            <div class="vote-label">FOR</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-for" style="width:0" data-target="91"></div></div>
+            <div class="vote-pct">91%</div>
+          </div>
+          <div class="vote-bar-row">
+            <div class="vote-label">AGN</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-against" style="width:0" data-target="7"></div></div>
+            <div class="vote-pct">7%</div>
+          </div>
+          <div class="vote-bar-row">
+            <div class="vote-label">ABS</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-abstain" style="width:0" data-target="2"></div></div>
+            <div class="vote-pct">2%</div>
+          </div>
+        </div>
+        <div class="proposal-footer">
+          <div class="vote-counts">Final: <span>4,892</span> votes</div>
+          <div class="proposal-time">Ended 3 days ago</div>
+        </div>
+      </div>
+
+      <!-- Proposal 4 - Failed -->
+      <div class="proposal">
+        <div class="proposal-meta">
+          <div class="proposal-id">AIP-0044</div>
+          <div class="proposal-type type-treasury">Treasury</div>
+          <div class="status-badge status-failed">✕ Failed</div>
+        </div>
+        <div class="proposal-title">Acquire 500 SOL NFT Collection for DAO Brand Identity</div>
+        <div class="proposal-desc">Proposal to spend 500 SOL from treasury on a blue-chip Solana NFT collection as DAO brand assets and community rewards.</div>
+        <div class="vote-bars">
+          <div class="vote-bar-row">
+            <div class="vote-label">FOR</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-for" style="width:0" data-target="29"></div></div>
+            <div class="vote-pct">29%</div>
+          </div>
+          <div class="vote-bar-row">
+            <div class="vote-label">AGN</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-against" style="width:0" data-target="61"></div></div>
+            <div class="vote-pct">61%</div>
+          </div>
+          <div class="vote-bar-row">
+            <div class="vote-label">ABS</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-abstain" style="width:0" data-target="10"></div></div>
+            <div class="vote-pct">10%</div>
+          </div>
+        </div>
+        <div class="proposal-footer">
+          <div class="vote-counts">Final: <span>3,104</span> votes</div>
+          <div class="proposal-time">Ended 8 days ago</div>
+        </div>
+      </div>
+
+      <!-- Proposal 5 - Pending -->
+      <div class="proposal">
+        <div class="proposal-meta">
+          <div class="proposal-id">AIP-0048</div>
+          <div class="proposal-type type-protocol">Protocol</div>
+          <div class="status-badge status-pending">◷ Pending</div>
+        </div>
+        <div class="proposal-title">Integrate Arcium Confidential Compute for Private Payroll</div>
+        <div class="proposal-desc">Use Arcium's encrypted execution to handle contributor compensation amounts privately — only totals visible on-chain, not individual salaries.</div>
+        <div class="vote-bars">
+          <div class="vote-bar-row">
+            <div class="vote-label">FOR</div>
+            <div class="vote-track"><div class="vote-fill vote-fill-for" style="width:0" data-target="0"></div></div>
+            <div class="vote-pct">—</div>
+          </div>
+        </div>
+        <div class="proposal-footer">
+          <div class="vote-counts">Voting opens in <span>1d 6h</span></div>
+          <div class="proposal-time">7-day window</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TREASURY -->
+    <div class="panel delay-3" id="treasuryPanel">
+      <div class="panel-header">
+        <div class="panel-title">◈ Treasury Overview</div>
+        <div class="panel-tag">$47.3M USD</div>
+      </div>
+      <div class="donut-container">
+        <div class="donut-wrap">
+          <svg width="140" height="140" viewBox="0 0 140 140">
+            <circle cx="70" cy="70" r="55" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="18"/>
+            <!-- ARC segments drawn with stroke-dasharray -->
+            <!-- SOL 38% -->
+            <circle cx="70" cy="70" r="55" fill="none" stroke="#7b5fff" stroke-width="18"
+              stroke-dasharray="131 214" stroke-dashoffset="0" transform="rotate(-90 70 70)"/>
+            <!-- USDC 28% -->
+            <circle cx="70" cy="70" r="55" fill="none" stroke="#00d4c8" stroke-width="18"
+              stroke-dasharray="96 249" stroke-dashoffset="-131" transform="rotate(-90 70 70)"/>
+            <!-- BTC 18% -->
+            <circle cx="70" cy="70" r="55" fill="none" stroke="#d4af37" stroke-width="18"
+              stroke-dasharray="62 283" stroke-dashoffset="-227" transform="rotate(-90 70 70)"/>
+            <!-- ETH 11% -->
+            <circle cx="70" cy="70" r="55" fill="none" stroke="#c0392b" stroke-width="18"
+              stroke-dasharray="38 307" stroke-dashoffset="-289" transform="rotate(-90 70 70)"/>
+            <!-- Other 5% -->
+            <circle cx="70" cy="70" r="55" fill="none" stroke="rgba(232,224,255,0.2)" stroke-width="18"
+              stroke-dasharray="17 328" stroke-dashoffset="-327" transform="rotate(-90 70 70)"/>
+          </svg>
+          <div class="donut-center">
+            <div class="donut-total">$47.3M</div>
+            <div class="donut-label">TOTAL</div>
+          </div>
+        </div>
+        <div class="donut-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#7b5fff"></div><div class="legend-name">SOL</div><div class="legend-pct">38%</div></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#00d4c8"></div><div class="legend-name">USDC</div><div class="legend-pct">28%</div></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#d4af37"></div><div class="legend-name">BTC</div><div class="legend-pct">18%</div></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#c0392b"></div><div class="legend-name">ETH</div><div class="legend-pct">11%</div></div>
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(232,224,255,0.2)"></div><div class="legend-name">Other</div><div class="legend-pct">5%</div></div>
+        </div>
+      </div>
+      <div class="treasury-grid">
+        <div class="treasury-asset">
+          <div class="asset-name">SOL</div>
+          <div class="asset-amount">87,420</div>
+          <div class="asset-usd">≈ $17.98M</div>
+          <div class="asset-bar"><div class="asset-bar-fill" style="width:0; background: linear-gradient(90deg, #7b5fff, rgba(123,95,255,0.4));" data-target="100%"></div></div>
+        </div>
+        <div class="treasury-asset">
+          <div class="asset-name">USDC</div>
+          <div class="asset-amount">13,240,000</div>
+          <div class="asset-usd">≈ $13.24M</div>
+          <div class="asset-bar"><div class="asset-bar-fill" style="width:0; background: linear-gradient(90deg, #00d4c8, rgba(0,212,200,0.4));" data-target="74%"></div></div>
+        </div>
+        <div class="treasury-asset">
+          <div class="asset-name">BTC</div>
+          <div class="asset-amount">96.4</div>
+          <div class="asset-usd">≈ $8.52M</div>
+          <div class="asset-bar"><div class="asset-bar-fill" style="width:0; background: linear-gradient(90deg, #d4af37, rgba(212,175,55,0.4));" data-target="47%"></div></div>
+        </div>
+        <div class="treasury-asset">
+          <div class="asset-name">ETH</div>
+          <div class="asset-amount">1,840</div>
+          <div class="asset-usd">≈ $5.21M</div>
+          <div class="asset-bar"><div class="asset-bar-fill" style="width:0; background: linear-gradient(90deg, #c0392b, rgba(192,57,43,0.4));" data-target="29%"></div></div>
+        </div>
+      </div>
+      <div class="bar-chart">
+        <div class="bar-chart-title">30-Day Treasury Growth (USD millions)</div>
+        <div class="bars" id="growthBars"></div>
+      </div>
+    </div>
+
+    <!-- GOVERNANCE POWER -->
+    <div class="panel delay-4">
+      <div class="panel-header">
+        <div class="panel-title">⬡ Governance Power Distribution</div>
+        <div class="arcium-badge">🔒 Computed Privately</div>
+      </div>
+      <div class="power-viz">
+        <div class="power-bar" id="powerBar"></div>
+        <div class="power-legend" id="powerLegend"></div>
+      </div>
+    </div>
+
+  </div>
+  <div class="content-side">
+
+    <!-- COUNCIL OF ADEPTS -->
+    <div class="panel delay-2">
+      <div class="panel-header">
+        <div class="panel-title">◈ Council of Adepts</div>
+        <div class="panel-tag">Top Delegates</div>
+      </div>
+      <div class="council" id="councilList"></div>
+    </div>
+
+    <!-- LIVE ACTIVITY FEED -->
+    <div class="panel delay-3">
+      <div class="panel-header">
+        <div class="panel-title">⬡ Live Activity</div>
+        <div class="enc-badge"><div class="enc-dot"></div> Real-time</div>
+      </div>
+      <div class="activity" id="activityFeed"></div>
+    </div>
+
+    <!-- ARCIUM INFO -->
+    <div class="panel delay-4">
+      <div class="panel-header">
+        <div class="panel-title">◈ Powered by Arcium</div>
+      </div>
+      <div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 14px;">
+        <div style="font-size: 10px; color: var(--text-secondary); line-height: 1.7;">
+          All votes are executed inside Arcium's <span style="color: var(--teal)">Multi-party Computation Execution Environments (MXEs)</span>. Ballots are encrypted client-side before submission, tallied homomorphically, and only final results with <span style="color: var(--violet)">zk-correctness proofs</span> are published to Solana.
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: rgba(0,212,200,0.05); border: 1px solid rgba(0,212,200,0.15); border-radius: 2px;">
+            <span style="font-size: 18px;">🔐</span>
+            <div>
+              <div style="font-size: 10px; color: var(--teal); letter-spacing: 1px;">Encrypted State</div>
+              <div style="font-size: 9px; color: var(--text-dim);">Votes never revealed, even to nodes</div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: rgba(123,95,255,0.05); border: 1px solid rgba(123,95,255,0.15); border-radius: 2px;">
+            <span style="font-size: 18px;">✓</span>
+            <div>
+              <div style="font-size: 10px; color: var(--violet); letter-spacing: 1px;">Verifiable Results</div>
+              <div style="font-size: 9px; color: var(--text-dim);">ZK proofs guarantee tally correctness</div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: rgba(212,175,55,0.05); border: 1px solid rgba(212,175,55,0.15); border-radius: 2px;">
+            <span style="font-size: 18px;">⚡</span>
+            <div>
+              <div style="font-size: 10px; color: var(--gold); letter-spacing: 1px;">Parallelized Compute</div>
+              <div style="font-size: 9px; color: var(--text-dim);">Efficient MPC with Solana finality</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div><!-- end content -->
+</div><!-- end app -->
+
+<!-- MODAL -->
+<div class="modal-overlay" id="walletModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Connect Wallet</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-sub">CHOOSE YOUR WALLET PROVIDER</div>
+      <div class="wallet-grid">
+        <div class="wallet-option" onclick="connectWallet('Phantom')">
+          <div class="wallet-icon">👻</div>
+          <div class="wallet-name">Phantom</div>
+        </div>
+        <div class="wallet-option" onclick="connectWallet('MetaMask')">
+          <div class="wallet-icon">🦊</div>
+          <div class="wallet-name">MetaMask</div>
+        </div>
+        <div class="wallet-option" onclick="connectWallet('WalletConnect')">
+          <div class="wallet-icon">🔗</div>
+          <div class="wallet-name">WalletConnect</div>
+        </div>
+        <div class="wallet-option" onclick="connectWallet('Ledger')">
+          <div class="wallet-icon">🔑</div>
+          <div class="wallet-name">Ledger</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">🔐 All wallet interactions are verified on Solana</div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ─── PARTICLE COSMOS ─────────────────────────────────────────────────────────
+const canvas = document.getElementById('cosmos');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [], connections = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 0.2;
+    this.vy = (Math.random() - 0.5) * 0.2;
+    this.r = Math.random() * 1.5 + 0.3;
+    this.alpha = Math.random() * 0.6 + 0.1;
+    this.color = Math.random() < 0.3 ? '#7b5fff' : Math.random() < 0.5 ? '#00d4c8' : '#d4af37';
+  }
+  update() {
+    this.x += this.vx; this.y += this.vy;
+    if (this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset();
+  }
+  draw() {
+    ctx.save();
+    ctx.globalAlpha = this.alpha;
+    ctx.fillStyle = this.color;
+    ctx.shadowColor = this.color;
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+for (let i = 0; i < 160; i++) particles.push(new Particle());
+
+function drawConnections() {
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      if (d < 100) {
+        ctx.save();
+        ctx.globalAlpha = (1 - d/100) * 0.12;
+        ctx.strokeStyle = '#7b5fff';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+}
+
+function animate() {
+  ctx.clearRect(0, 0, W, H);
+  drawConnections();
+  particles.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ─── TICKER ──────────────────────────────────────────────────────────────────
+const tickerData = [
+  {name:'ARC', price:'$2.847', change:'+5.2%', up:true},
+  {name:'SOL', price:'$205.83', change:'+2.1%', up:true},
+  {name:'BTC', price:'$88,420', change:'+1.4%', up:true},
+  {name:'ETH', price:'$2,831', change:'-0.8%', up:false},
+  {name:'JTO', price:'$3.21', change:'+4.7%', up:true},
+  {name:'JUP', price:'$0.874', change:'-1.2%', up:false},
+  {name:'PYTH', price:'$0.298', change:'+3.1%', up:true},
+  {name:'RNDR', price:'$4.52', change:'+6.8%', up:true},
+];
+function buildTicker() {
+  const track = document.getElementById('tickerTrack');
+  const items = [...tickerData, ...tickerData]; // double for seamless loop
+  track.innerHTML = items.map(t => `
+    <span class="ticker-item">
+      <span class="name">${t.name}</span>
+      <span class="price">${t.price}</span>
+      <span class="change ${t.up?'up':'dn'}">${t.change}</span>
+    </span>
+    <span class="ticker-sep">◈</span>
+  `).join('');
+}
+buildTicker();
+
+// ─── ANIMATE VOTE BARS ───────────────────────────────────────────────────────
+function animateVoteBars() {
+  document.querySelectorAll('.vote-fill[data-target]').forEach(el => {
+    setTimeout(() => {
+      el.style.width = el.dataset.target + '%';
+    }, 400);
+  });
+}
+setTimeout(animateVoteBars, 200);
+
+// ─── ASSET BARS ──────────────────────────────────────────────────────────────
+setTimeout(() => {
+  document.querySelectorAll('.asset-bar-fill[data-target]').forEach(el => {
+    el.style.transition = 'width 1.5s cubic-bezier(0.16, 1, 0.3, 1)';
+    el.style.width = el.dataset.target;
+  });
+}, 600);
+
+// ─── GROWTH CHART ─────────────────────────────────────────────────────────────
+const growthData = [38,40,37,42,39,41,43,44,40,42,45,43,46,44,47,45,48,46,47,48];
+const months = ['Jan 28','Jan 30','Feb 1','Feb 3','Feb 5','Feb 7','Feb 9','Feb 11','Feb 13','Feb 15'];
+function buildGrowthChart() {
+  const container = document.getElementById('growthBars');
+  const max = Math.max(...growthData);
+  container.innerHTML = growthData.map((v,i) => `
+    <div class="bar-col">
+      <div class="bar-fill" style="height:${(v/max)*70}px; opacity:${0.4 + (i/growthData.length)*0.6}"></div>
+    </div>
+  `).join('');
+}
+buildGrowthChart();
+
+// ─── POWER DISTRIBUTION ──────────────────────────────────────────────────────
+const powerData = [
+  {label:'Council', pct:38, color:'#7b5fff', tokens:'3.2M'},
+  {label:'Whales', pct:24, color:'#d4af37', tokens:'2.0M'},
+  {label:'Delegated', pct:19, color:'#00d4c8', tokens:'1.6M'},
+  {label:'Retail', pct:12, color:'rgba(192,57,43,0.8)', tokens:'1.0M'},
+  {label:'Reserve', pct:7, color:'rgba(232,224,255,0.2)', tokens:'0.6M'},
+];
+function buildPower() {
+  const bar = document.getElementById('powerBar');
+  const legend = document.getElementById('powerLegend');
+  bar.innerHTML = powerData.map(d => `
+    <div class="power-seg" style="flex:${d.pct}; background:${d.color};">
+      ${d.pct > 10 ? `<span style="font-size:9px;color:rgba(255,255,255,0.7);letter-spacing:1px;">${d.pct}%</span>` : ''}
+    </div>
+  `).join('');
+  legend.innerHTML = powerData.map(d => `
+    <div class="power-item">
+      <div class="power-color" style="background:${d.color}"></div>
+      <div class="power-name">${d.label}</div>
+      <div class="power-tokens">${d.tokens} ARC</div>
+      <div class="power-pct">${d.pct}%</div>
+    </div>
+  `).join('');
+}
+buildPower();
+
+// ─── COUNCIL ──────────────────────────────────────────────────────────────────
+const council = [
+  {name:'Adept Sigma', addr:'5xF...9aK', power:'842,100', letter:'Σ', color:'#7b5fff', bg:'rgba(123,95,255,0.15)'},
+  {name:'Adept Alpha', addr:'7tR...2mN', power:'721,400', letter:'α', color:'#d4af37', bg:'rgba(212,175,55,0.15)'},
+  {name:'Adept Omega', addr:'3pY...8vL', power:'614,800', letter:'Ω', color:'#00d4c8', bg:'rgba(0,212,200,0.15)'},
+  {name:'Adept Delta', addr:'9cH...4sP', power:'498,200', letter:'Δ', color:'#c0392b', bg:'rgba(192,57,43,0.15)'},
+  {name:'Adept Lambda', addr:'2kX...7bQ', power:'376,900', letter:'λ', color:'#7b5fff', bg:'rgba(123,95,255,0.12)'},
+];
+document.getElementById('councilList').innerHTML = council.map((m,i) => `
+  <div class="council-member" style="animation-delay:${i*0.08}s">
+    <div class="member-avatar" style="color:${m.color}; background:${m.bg}; border-color:${m.color}40;">${m.letter}</div>
+    <div class="member-info">
+      <div class="member-name">${m.name}</div>
+      <div class="member-addr">${m.addr}</div>
+    </div>
+    <div class="member-power">
+      <div class="power-val">${m.power}</div>
+      <div class="power-lbl">ARC POWER</div>
+    </div>
+  </div>
+`).join('');
+
+// ─── ACTIVITY FEED ────────────────────────────────────────────────────────────
+const activityTemplates = [
+  {icon:'🔐', text:'<strong>0x4f...3a</strong> cast encrypted ballot on <strong>AIP-0047</strong>', enc:true},
+  {icon:'✅', text:'<strong>Adept Sigma</strong> delegated 12,400 ARC to <strong>0x8b...1e</strong>', enc:false},
+  {icon:'📋', text:'<strong>AIP-0048</strong> submitted by <strong>Adept Lambda</strong>', enc:false},
+  {icon:'🔐', text:'<strong>0x2c...9f</strong> cast encrypted ballot on <strong>AIP-0046</strong>', enc:true},
+  {icon:'⚡', text:'MXE tally computation completed for <strong>AIP-0045</strong>. ZK proof published.', enc:true},
+  {icon:'🔐', text:'<strong>0xd7...b2</strong> cast encrypted ballot on <strong>AIP-0047</strong>', enc:true},
+  {icon:'💰', text:'Treasury received <strong>+$142,000</strong> staking yield from mSOL position', enc:false},
+  {icon:'🗳️', text:'<strong>0xa3...4c</strong> delegated voting power to <strong>Adept Omega</strong>', enc:false},
+];
+
+let activityCount = 0;
+function addActivity(template, isNew = false) {
+  const feed = document.getElementById('activityFeed');
+  const times = ['just now', '1m ago', '2m ago', '4m ago', '7m ago', '11m ago', '18m ago', '24m ago'];
+  const item = document.createElement('div');
+  item.className = 'activity-item';
+  item.innerHTML = `
+    <div class="activity-icon">${template.icon}</div>
+    <div class="activity-body">
+      <div class="activity-text">${template.text}</div>
+      <div class="activity-time">${isNew ? 'just now' : times[activityCount % times.length]}</div>
+      ${template.enc ? `<div class="activity-enc">🔐 Processed via Arcium MXE</div>` : ''}
+    </div>
+  `;
+  if (isNew) {
+    feed.insertBefore(item, feed.firstChild);
+    setTimeout(() => { if (feed.children.length > 15) feed.removeChild(feed.lastChild); }, 100);
+  } else {
+    feed.appendChild(item);
+  }
+  activityCount++;
+}
+
+// Seed initial feed
+activityTemplates.forEach(t => addActivity(t));
+
+// Live update every 8 seconds
+setInterval(() => {
+  const t = activityTemplates[Math.floor(Math.random() * activityTemplates.length)];
+  addActivity(t, true);
+  if (t.enc) showToast('🔐 Encrypted vote received', 'New ballot processed via Arcium MXE — identity sealed.', 'info');
+}, 8000);
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function openModal() {
+  document.getElementById('walletModal').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('walletModal').classList.remove('show');
+}
+document.getElementById('walletModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('walletModal')) closeModal();
+});
+
+function connectWallet(name) {
+  closeModal();
+  showToast('🔗 Wallet Connected', `${name} connected. Your voting power is being loaded from Solana.`, 'success');
+  setTimeout(() => {
+    document.querySelector('.connect-btn').textContent = '◈ 0x4f...3a2b';
+    document.querySelector('.connect-btn').style.borderColor = '#00d4c8';
+  }, 800);
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function showToast(title, subtitle, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  const icon = type === 'success' ? '✅' : type === 'warning' ? '⚠️' : '🔐';
+  toast.innerHTML = `
+    <div class="toast-icon">${icon}</div>
+    <div>
+      <div class="toast-msg">${title}</div>
+      <div class="toast-sub">${subtitle}</div>
+    </div>
+  `;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.animation = 'toastOut 0.4s ease forwards';
+    setTimeout(() => toast.remove(), 400);
+  }, 4500);
+}
+
+// ─── VOTING ───────────────────────────────────────────────────────────────────
+function vote(e, choice, id) {
+  e.stopPropagation();
+  const colors = {for: 'var(--teal)', against: 'var(--crimson)', abstain: 'var(--gold)'};
+  const labels = {for: '▲ For', against: '▼ Against', abstain: '◈ Abstain'};
+  showToast(
+    '🔐 Vote Encrypted & Submitted',
+    `Your ${choice.toUpperCase()} vote on ${id} was encrypted client-side and submitted to Arcium MXE. It will remain sealed until final tally.`,
+    choice === 'for' ? 'success' : choice === 'against' ? 'warning' : 'info'
+  );
+  // Animate the pressed button
+  const btn = e.target;
+  btn.style.background = colors[choice];
+  btn.style.color = '#fff';
+  btn.textContent = '✓ Voted';
+  btn.disabled = true;
+}
+
+// ─── NAV ──────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// ─── LIVE PRICE TICKER ANIMATION ──────────────────────────────────────────────
+function randomizePrice() {
+  const change = (Math.random() - 0.45) * 0.02;
+  const el = document.getElementById('tokenPrice');
+  if (!el) return;
+  let current = parseFloat(el.textContent.replace('$',''));
+  current = Math.max(1.5, current * (1 + change));
+  el.textContent = '$' + current.toFixed(3);
+}
+setInterval(randomizePrice, 3500);
+
+// ─── SCROLL FADE-IN ───────────────────────────────────────────────────────────
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.style.opacity = '1';
+      e.target.style.transform = 'translateY(0)';
+    }
+  });
+}, {threshold: 0.1});
+
+document.querySelectorAll('.proposal, .treasury-asset').forEach(el => {
+  el.style.opacity = '0';
+  el.style.transform = 'translateY(16px)';
+  el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+  observer.observe(el);
+});
+
+// Boot toast
+setTimeout(() => {
+  showToast('⬡ Arcium Network', 'Connected to MXE cluster. Encrypted governance active.', 'success');
+}, 1200);
+</script>
+</body>
+</html>
